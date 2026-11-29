@@ -258,3 +258,10 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 .ipynb_checkpoints/
+notebooks_backup_before_git/
+local_changes.diff
+pr3_local_review.zip
+on, pathlib
+git-diff-sau-khi-sua.patch
+git-status-sau-khi-sua.txt
+rcetlcohort_labels.py
