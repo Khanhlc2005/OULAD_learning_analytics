@@ -1,0 +1,4 @@
+﻿Tập,Số sample,Mục đích
+train,19264,Huấn luyện; chọn tham số bằng 5-fold CV
+dev,4131,So sánh gốc/PCA; chọn ngưỡng
+test,4158,Đánh giá cuối
