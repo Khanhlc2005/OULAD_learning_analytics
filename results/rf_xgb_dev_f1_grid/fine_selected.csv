@@ -1,0 +1,3 @@
+round,model,config_id,parameters,n_train,n_dev,n_features,threshold,fit_seconds,predict_seconds,precision,recall,f1
+fine,random_forest,8,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,49,0.5,7.0689330420027545,0.1272518650002894,0.3594059405940594,0.4833555259653795,0.4122657580919932
+fine,xgboost,1,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,49,0.5,0.6480413979988953,0.0055288899966399185,0.3096989966555184,0.6165113182423435,0.41228851291184326

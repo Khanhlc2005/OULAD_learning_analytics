@@ -1,0 +1,5 @@
+model,experiment,branch,parameters,n_train,n_dev,n_features,threshold,fit_seconds,precision,recall,f1
+random_forest,representation,raw,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,49,0.5,7.635459178000019,0.3594059405940594,0.4833555259653795,0.4122657580919932
+random_forest,representation,pca,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,38,0.5,8.976518191997457,0.3470464135021097,0.4380825565912117,0.38728663919952916
+xgboost,representation,raw,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,49,0.51,0.4467671780003002,0.31623330990864373,0.5992010652463382,0.4139834406623735
+xgboost,representation,pca,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,38,0.51,0.41195951100235106,0.3013040494166095,0.5845539280958721,0.3976449275362319
