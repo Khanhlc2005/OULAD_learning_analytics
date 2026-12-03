@@ -13,11 +13,11 @@ from src.models.train_kmeans import load_scaled_numeric
 
 
 def run(root=".", n_components=None, target=0.95, top=5, save=False):
-    """n_components=None: chọn theo target. save=True: lưu models/pca.joblib (PCA đã fit trên train)."""
+    """n_components=None: chọn theo target. save=True: lưu models/pca.joblib. PCA fit trên train"""
     X_train, _, cols = load_scaled_numeric(root)["train"]  # chỉ fit trên train
     pca = PCA(random_state=42).fit(X_train)
-    ratio = pca.explained_variance_ratio_
-    cum = np.cumsum(ratio)
+    ratio = pca.explained_variance_ratio_ # tỉ lệ phương sai của từng thành phần
+    cum = np.cumsum(ratio) # tỉ lệ phương sai tích lũy
     n = n_components or int(np.argmax(cum >= target) + 1)
     table = pd.DataFrame({"component": [f"PC{i+1}" for i in range(len(ratio))],
                           "eigenvalue": pca.explained_variance_, "explained": ratio, "cumulative": cum})

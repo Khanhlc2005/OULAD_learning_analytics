@@ -6,8 +6,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 KEY = "id_student"
-# Bộ tiền xử lý của Trường cần code_module (one-hot) nên giữ lại ở đầu vào;
-# id_student, code_presentation, nhãn và split bị bỏ.
+# id_student, code_presentation là khóa nên bỏ, giũ code_module vì đã fit, nhãn và split phải bị bỏ.
 DROP_COLUMNS = ["id_student", "code_presentation", "label_withdrawn", "split"]
 TARGET = "label_withdrawn"
 
@@ -16,13 +15,14 @@ C_GRID = [0.01, 0.1, 1, 10]
 
 
 def build_model(C: float = 1.0) -> LogisticRegression:
+    """Khởi tạo LogisticRegression"""
     return LogisticRegression(C=C, penalty="l2", class_weight="balanced", max_iter=1000, random_state=42)
 
 
 def load_split_data(feature_path, split_path) -> dict[str, tuple[pd.DataFrame, pd.Series]]:
     features = pd.read_csv(feature_path).drop(columns=["split"], errors="ignore")
     split = pd.read_csv(split_path)[[KEY, "split"]]
-    merged = features.merge(split, on=KEY, how="inner")  # ghép theo id_student
+    merged = features.merge(split, on=KEY, how="inner")  # ghép inner join theo id_student
     data = {}
     for name in ("train", "dev", "test"):
         part = merged[merged["split"] == name]
@@ -31,18 +31,18 @@ def load_split_data(feature_path, split_path) -> dict[str, tuple[pd.DataFrame, p
 
 
 def load_preprocessor(path="models/preprocessor.joblib"):
-    """Trả về dict của Trường (impute_values + preprocessor_linear, fit trên train)."""
+    """Chạy processor nhánh linear fit trên train."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"Không tìm thấy bộ tiền xử lý tại {path}")
     return joblib.load(path)
 
 
-EXCLUDED_OUTPUT = ("cnt_scaled__clicks_pre_start",)  # có thể gồm ngày âm, ngoài cửa sổ 0–27
+EXCLUDED_OUTPUT = ("cnt_scaled__clicks_pre_start",)  # bỏ ngày âm
 
 
 def transform(pre, X):
-    """Điền thiếu bằng giá trị đã lưu (từ train), mã hóa + chuẩn hóa, bỏ clicks_pre_start."""
+    """Điền thiếu bằng giá trị đã lưu từ train, mã hóa + chuẩn hóa, bỏ clicks_pre_start."""
     ct = pre["preprocessor_linear"]
     keep = [i for i, n in enumerate(ct.get_feature_names_out()) if n not in EXCLUDED_OUTPUT]
     return ct.transform(X.fillna(pre["impute_values"]))[:, keep]
@@ -54,7 +54,7 @@ def fit_and_score(model, X_train, y_train, X_eval) -> np.ndarray:
 
 
 def tune_c(Xt_train, y_train, Xt_dev, y_dev) -> pd.DataFrame:
-    """Thử lưới C (phạt L2) trên dev. Chưa dùng ở tuần 3; để tuần 4."""
+    """Thử lưới C (phạt L2) trên dev, ngưỡng 0.5."""
     from src.models.evaluate import metrics_positive
 
     rows = []
@@ -74,13 +74,13 @@ def main(root=".") -> dict:
     X_dev, y_dev = data["dev"]
     Xt_train, Xt_dev = transform(pre, X_train), transform(pre, X_dev)
     score = fit_and_score(build_model(C=1.0), Xt_train, y_train, Xt_dev)
-    m = metrics_positive(y_dev, score, 0.5)  # C=1, L2, ngưỡng 0,5; tinh chỉnh để tuần 4
+    m = metrics_positive(y_dev, score, 0.5)
     append_metrics_row(root / "results/model_metrics.csv", "logistic_regression_C1", "dev", m)
     return m
 
 
 def tune_threshold(y_dev, score) -> pd.DataFrame:
-    """Thử ngưỡng 0.1 -> 0.9 (bước 0.05) trên dev."""
+    """Thử ngưỡng 0.1 -> 0.9 trên dev."""
     from src.models.evaluate import metrics_positive
 
     rows = [metrics_positive(y_dev, score, t) for t in np.round(np.arange(0.1, 0.9001, 0.05), 2)]
@@ -107,7 +107,7 @@ def plot_threshold(table, path):
 
 
 def tune_main(root="."):
-    """Tuần 4: chọn C trên dev (ngưỡng 0,5), rồi chọn ngưỡng theo F1 trên dev. Không đụng test."""
+    """Tune C và ngưỡng trên dev"""
     from src.models.evaluate import append_metrics_row
 
     root = Path(root)
@@ -117,9 +117,11 @@ def tune_main(root="."):
     X_dev, y_dev = data["dev"]
     Xt_train, Xt_dev = transform(pre, X_train), transform(pre, X_dev)
 
+    # Tune C
     c_table = tune_c(Xt_train, y_train, Xt_dev, y_dev)
     best_c = float(c_table.loc[c_table["f1"].idxmax(), "C"])  # chọn C theo F1 dev
 
+    # Chọn ngưỡng
     score = fit_and_score(build_model(best_c), Xt_train, y_train, Xt_dev)
     t_table = tune_threshold(y_dev, score)
     best = t_table.loc[t_table["f1"].idxmax()]  # chọn ngưỡng theo F1 dev
