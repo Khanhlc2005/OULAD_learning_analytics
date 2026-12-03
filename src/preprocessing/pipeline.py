@@ -86,15 +86,25 @@ _WEEK_COL_PATTERN = re.compile(r"^clicks_w(\d+)$")
 def resolve_count_cols(df: pd.DataFrame, base_count_cols: list = None) -> list:
     """Tự động lấy đúng danh sách cột đếm và các cột clicks_w* thực tế có trong df."""
     base = COUNT_COLS if base_count_cols is None else base_count_cols
-    non_week_cols = [
-        c for c in base
-        if not _WEEK_COL_PATTERN.match(c) and c in df.columns
-    ]
     week_cols = sorted(
         [c for c in df.columns if _WEEK_COL_PATTERN.match(c)],
         key=lambda c: int(_WEEK_COL_PATTERN.match(c).group(1)),
     )
-    return non_week_cols + week_cols
+
+    resolved = []
+    week_inserted = False
+    for c in base:
+        if _WEEK_COL_PATTERN.match(c):
+            if not week_inserted:
+                resolved.extend(week_cols)
+                week_inserted = True
+        else:
+            resolved.append(c)
+
+    if not week_inserted:
+        resolved.extend(week_cols)
+
+    return resolved
 
 
 # -----------------------------------------------------------------------------
