@@ -263,3 +263,4 @@ data/processed/*
 /dataset/
 # Chương dự đoán nháp, chưa push
 docs/report/chuong_du_doan_nhap.md
+.vscode/

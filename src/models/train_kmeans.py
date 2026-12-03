@@ -18,7 +18,7 @@ MAIN_FEATURES = ["total_clicks", "active_days", "n_assess_submitted", "avg_score
 
 
 def load_scaled_numeric(root="."):
-    """Cột số đã chuẩn hóa (fit trên train, bỏ clicks_pre_start) cho train/dev/test.
+    """22 Cột số đã chuẩn hóa (fit trên train, bỏ clicks_pre_start) cho train/dev/test
     Trả về {split: (ma trận, y, tên cột)}; hàng cùng thứ tự với load_split_data."""
     root = Path(root)
     data = load_split_data(root / "data/processed/feature_28d.csv", root / "data/processed/split.csv")
@@ -30,8 +30,7 @@ def load_scaled_numeric(root="."):
 
 
 def choose_k(scores: pd.DataFrame) -> int:
-    """Kết hợp elbow và silhouette: elbow = điểm xa đường nối hai đầu nhất (inertia),
-    cộng với silhouette; cả hai min-max về [0,1], chọn K có tổng cao nhất."""
+    """Kết hợp elbow và silhouette"""
     k, inertia, sil = scores.k.to_numpy(float), scores.inertia.to_numpy(), scores.silhouette.to_numpy()
     kn, inn = (k - k[0]) / (k[-1] - k[0]), (inertia - inertia[-1]) / (inertia[0] - inertia[-1])
     elbow = np.abs(kn + inn - 1) / np.sqrt(2)  # khoảng cách tới đường nối (0,1)-(1,0)
@@ -40,7 +39,7 @@ def choose_k(scores: pd.DataFrame) -> int:
 
 
 def run(root=".", k=None):
-    """Fit K-Means trên train với K=2..8. k=None: tự gợi ý K; k=số: dùng K đó."""
+    """Fit K-Means trên train với K=2..8"""
     root = Path(root)
     data = load_scaled_numeric(root)
     X_train, y_train, _ = data["train"]
@@ -69,14 +68,14 @@ def run(root=".", k=None):
 
 
 def split_keys(root, name):
-    """Khóa (id_student, code_module, code_presentation) của một split, cùng thứ tự với load_split_data."""
+    """Khóa (id_student, code_module, code_presentation) của một split, cùng thứ tự với load_split_data"""
     feats = pd.read_csv(root / "data/processed/feature_28d.csv", usecols=KEYS)
     sp = pd.read_csv(root / "data/processed/split.csv")
     return feats.merge(sp, on="id_student").query("split == @name")[KEYS].reset_index(drop=True)
 
 
 def label_rates(df):
-    """Số sinh viên và tỉ lệ nhãn theo cụm. final_result chỉ dùng ở đây để thống kê."""
+    """Số sinh viên và tỉ lệ nhãn theo cụm"""
     return df.groupby("cluster").agg(
         n_students=("withdrawn", "size"),
         withdrawn_rate=("withdrawn", "mean"),
@@ -87,7 +86,7 @@ def label_rates(df):
 
 
 def cluster_summary(root, km, data):
-    """Thống kê theo cụm trên train; thêm cột dev (gán dev vào tâm cụm của train)."""
+    """Thống kê theo cụm trên train; thêm cột dev"""
     root = Path(root)
     info = pd.read_csv(root / STUDENT_INFO, usecols=KEYS + ["final_result"])
     out = []
@@ -96,9 +95,9 @@ def cluster_summary(root, km, data):
         keys = split_keys(root, name)
         df = keys.merge(info, on=KEYS, how="left")
         assert len(df) == len(keys) and df.final_result.notna().all(), "ghép studentInfo bị lệch hàng"
-        df["cluster"] = km.predict(X)  # train: trùng km.labels_
+        df["cluster"] = km.predict(X) 
         df["withdrawn"] = y.to_numpy()
-        if name == "train":  # trung bình feature gốc (chưa chuẩn hóa) theo cụm, chỉ trên train
+        if name == "train":  # trung bình feature gốc theo cụm, chỉ trên train
             feats = pd.read_csv(root / "data/processed/feature_28d.csv", usecols=KEYS + MAIN_FEATURES)
             raw = keys.merge(feats, on=KEYS, how="left")
             means = raw[MAIN_FEATURES].groupby(df["cluster"]).mean().add_prefix("mean_")
