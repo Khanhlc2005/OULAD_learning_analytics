@@ -9,6 +9,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 
+from src.models.evaluate import append_metrics_row
 from src.models.train_lr import load_preprocessor, load_split_data, transform
 
 NUMERIC_PREFIXES = ("cnt_scaled__", "num_scaled__")  # cột số liên tục/đếm, bỏ cờ 0/1
@@ -62,6 +63,9 @@ def run(root=".", k=None):
     fig.savefig(root / "results/kmeans_elbow_silhouette.png", dpi=120)
 
     km = KMeans(n_clusters=best_k, n_init=10, random_state=42).fit(X_train)
+    row = scores.set_index("k").loc[best_k]
+    append_metrics_row(root / "results/model_metrics.csv", f"kmeans_K{best_k}", "train",
+                       {"inertia": row.inertia, "silhouette": row.silhouette})
     summary = cluster_summary(root, km, data)
     summary.to_csv(root / "results/cluster_summary.csv", index=False)
     return scores, best_k, summary, fig

@@ -2,14 +2,69 @@
 
 Dự án dùng dữ liệu OULAD để dự báo ở đầu ngày 28 cho **lượt đăng ký còn học tại thời điểm đó**. Feature chỉ lấy thông tin từ ngày 0–27. Nhãn `label_withdrawn=1` nghĩa là sinh viên **rút lui sau ngày 28**; lớp `0` gồm Pass, Fail và Distinction. Fail không thuộc lớp dương. Đơn vị quan sát là `(id_student, code_module, code_presentation)`; train/dev/test được tách theo `id_student`.
 
-## Chạy notebook RF/XGBoost từ bộ dữ liệu bàn giao
+## Tổng quan
 
-Đặt bốn tệp sau vào thư mục `dataset/` ở gốc repository (thư mục này được Git bỏ qua):
+- Dự báo: Logistic Regression, Random Forest, XGBoost, so sánh trên cùng test.
+- Mô tả dữ liệu: K-Means (K=3) và PCA (11 thành phần).
+- Mọi bước fit chỉ trên train; dev dùng để chọn tham số và ngưỡng; test đã khóa.
+
+## Cấu trúc thư mục
 
 ```text
-dataset/
+config/            đường dẫn, tham số và đặc tả cột
+data/raw/          bảng OULAD gốc (không đưa vào Git)
+data/processed/    bảng feature và split (không đưa vào Git)
+models/            preprocessor.joblib, pca.joblib (không đưa vào Git)
+src/etl/           tạo bảng feature và split
+src/preprocessing/ tiền xử lý dùng chung
+src/models/        huấn luyện, đánh giá, benchmark
+notebooks/         00–05
+results/           bảng và hình kết quả
+docs/              báo cáo, slide
+```
+
+## File dữ liệu cần tải cho LR, K-Means và PCA
+
+```text
+data/processed/
 ├── feature_28d.csv
 ├── split.csv
+└── window/            # cohort cố định 26.532 dòng, chỉ dùng cho độ nhạy cửa sổ
+    ├── feature_14d_s.csv
+    ├── feature_28d_s.csv
+    ├── feature_56d_s.csv
+    └── split_s.csv
+data/raw/studentInfo.csv   # thống kê cụm theo final_result
+models/
+├── preprocessor.joblib
+└── pca.joblib
+```
+
+Hash của `feature_28d.csv`, `split.csv` và `preprocessor.joblib` phải khớp `results/lr_model_lock_current.json`.
+
+## Chạy LR, K-Means và PCA
+
+Cài gói trong `requirements-modeling.txt`, rồi chạy các lệnh từ gốc repository.
+
+| Việc | Cách chạy | Kết quả |
+| --- | --- | --- |
+| LR trên train/dev, xem test đã khóa | `notebooks/02_logistic_regression.ipynb` | `results/model_metrics.csv`, `results/lr_threshold_dev.png` |
+| K-Means và PCA | `notebooks/03_kmeans_pca.ipynb` | `results/cluster_summary.csv`, hình elbow và scree |
+| Độ nhạy cửa sổ (dev) | `python -c "from src.models.train_lr import window_sensitivity; print(window_sensitivity())"` | `results/lr_window_sensitivity_dev.{csv,png}` |
+| Kiểm tra 2013→2014 | `python -m src.models.lr_temporal` | `results/lr_temporal_2013_to_2014.csv` (đã chạy; lệnh từ chối chạy lần hai) |
+| Benchmark | `notebooks/05_benchmark_lr_kmeans_pca.ipynb` | `results/lr_kmeans_pca_benchmark_{runs,summary}.csv` (chạy lại sẽ ghi đè) |
+
+Báo cáo: `docs/report/lr_kmeans_pca_methods_results.md`.
+
+## Chạy notebook RF/XGBoost từ bộ dữ liệu bàn giao
+
+Đặt bốn tệp sau theo đúng vị trí (các thư mục này được Git bỏ qua):
+
+```text
+data/processed/
+├── feature_28d.csv
+└── split.csv
+models/
 ├── preprocessor.joblib
 └── pca.joblib
 ```

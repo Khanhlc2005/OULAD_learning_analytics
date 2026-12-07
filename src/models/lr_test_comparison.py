@@ -9,7 +9,7 @@ import pandas as pd
 import sklearn
 from sklearn.exceptions import InconsistentVersionWarning
 
-from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data
+from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data, input_path
 from src.models.evaluate import metrics_positive
 from src.models.rf_xgb_stage4 import sha256_file
 from src.models.rf_xgb_stage5 import verify_lock
@@ -26,7 +26,7 @@ def _data_and_preprocessor(dataset_dir):
     data = load_data(dataset_dir)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", InconsistentVersionWarning)
-        pre = load_preprocessor("linear", str(Path(dataset_dir) / "preprocessor.joblib"))
+        pre = load_preprocessor("linear", str(input_path(dataset_dir, "preprocessor.joblib")))
     names = list(pre.get_feature_names_out())
     if len(names) != 49 or any(any(token in name for token in FORBIDDEN) for name in names):
         raise ValueError("LR cần đúng 49 feature hợp lệ từ 33 cột gốc")
@@ -82,7 +82,7 @@ def select_lr_on_dev(dataset_dir, results_dir):
         "n_transformed_features": 49,
         "selection": "dev F1 at threshold 0.5 for C; dev F1 for threshold 0.10..0.90 step 0.05",
         "library_versions": {"sklearn": sklearn.__version__, "pandas": pd.__version__},
-        "input_sha256": {name: sha256_file(dataset_dir / name) for name in INPUTS},
+        "input_sha256": {name: sha256_file(input_path(dataset_dir, name)) for name in INPUTS},
     }
     lock_path = results_dir / "lr_model_lock_current.json"
     if lock_path.exists():
@@ -109,7 +109,7 @@ def verify_lr_lock(dataset_dir, results_dir):
     if lock.get("C") not in C_GRID or lock.get("threshold") not in THRESHOLDS:
         raise ValueError("C/ngưỡng LR không nằm trong lưới đã chọn")
     for name in INPUTS:
-        if sha256_file(dataset_dir / name) != lock["input_sha256"].get(name):
+        if sha256_file(input_path(dataset_dir, name)) != lock["input_sha256"].get(name):
             raise ValueError(f"Dữ liệu/artifact {name} đã đổi sau khi khóa LR")
     rf_lock, _ = verify_lock(dataset_dir, results_dir)
     if any(rf_lock["input_sha256"][name] != lock["input_sha256"][name] for name in INPUTS):
@@ -166,6 +166,6 @@ def build_test_comparison(dataset_dir, results_dir):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    print(select_lr_on_dev(root / "dataset", root / "results")[2].to_string(index=False))
-    print(evaluate_lr_test_once(root / "dataset", root / "results").to_string(index=False))
-    print(build_test_comparison(root / "dataset", root / "results").to_string(index=False))
+    print(select_lr_on_dev(root / "data/processed", root / "results")[2].to_string(index=False))
+    print(evaluate_lr_test_once(root / "data/processed", root / "results").to_string(index=False))
+    print(build_test_comparison(root / "data/processed", root / "results").to_string(index=False))

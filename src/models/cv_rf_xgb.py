@@ -148,6 +148,6 @@ def run_cv(dataset_dir, results_dir):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    _, summary, selected = run_cv(root / "dataset", root / "results")
+    _, summary, selected = run_cv(root / "data/processed", root / "results")
     print(summary.to_string(index=False))
     print("\nSelected:\n", selected[["model", "config", "pr_auc_mean"]].to_string(index=False))

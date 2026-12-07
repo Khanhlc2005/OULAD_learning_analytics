@@ -134,5 +134,44 @@ def tune_main(root="."):
     return c_table, best_c, t_table, m, fig
 
 
+def window_sensitivity(root=".", data_dir="data/processed/window") -> pd.DataFrame:
+    """Độ nhạy cửa sổ 14/28/56 ngày, chỉ trên dev; mỗi cửa sổ fit preprocessor trên train riêng.
+    split_s khác split.csv nên chỉ dùng để giải thích việc chọn 28 ngày."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from src.preprocessing.pipeline import OULADPreprocessor
+
+    root = Path(root)
+    data_dir = root / data_dir
+    rows = []
+    for w in (14, 28, 56):
+        data = load_split_data(data_dir / f"feature_{w}d_s.csv", data_dir / "split_s.csv")
+        X_train, y_train = data["train"]
+        X_dev, y_dev = data["dev"]
+        pre = OULADPreprocessor(model_type="linear").fit(X_train)
+        Xt_train, Xt_dev = pre.transform(X_train), pre.transform(X_dev)
+        c_table = tune_c(Xt_train, y_train, Xt_dev, y_dev)
+        best_c = float(c_table.loc[c_table["f1"].idxmax(), "C"])
+        score = fit_and_score(build_model(best_c), Xt_train, y_train, Xt_dev)
+        t_table = tune_threshold(y_dev, score)
+        best = t_table.loc[t_table["f1"].idxmax()].to_dict()
+        rows.append({"window_days": w, "C": best_c, "n_train": len(y_train), "n_dev": len(y_dev),
+                     "n_features": Xt_train.shape[1], "dev_positive_rate": y_dev.mean(), **best})
+    table = pd.DataFrame(rows).astype({k: int for k in ("tn", "fp", "fn", "tp")})
+    table.to_csv(root / "results/lr_window_sensitivity_dev.csv", index=False)
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for col in ("f1", "pr_auc", "roc_auc"):
+        ax.plot(table["window_days"], table[col], "o-", label=col)
+    ax.set(title="LR (dev): metric theo cửa sổ", xlabel="Số ngày", ylabel="Giá trị")
+    ax.set_xticks(table["window_days"])
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(root / "results/lr_window_sensitivity_dev.png", dpi=120)
+    return table
+
+
 if __name__ == "__main__":
     print(main())

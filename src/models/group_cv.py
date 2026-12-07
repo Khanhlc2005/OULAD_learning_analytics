@@ -81,4 +81,4 @@ def build_folds(dataset_dir, results_dir, n_splits=5, random_state=42):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    print(build_folds(root / "dataset", root / "results").to_string(index=False))
+    print(build_folds(root / "data/processed", root / "results").to_string(index=False))

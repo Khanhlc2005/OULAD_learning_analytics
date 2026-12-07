@@ -8,7 +8,7 @@ purposes = {
 }
 
 counts = Counter()
-with open("dataset/feature_28d.csv", newline="", encoding="utf-8") as file:
+with open("data/processed/feature_28d.csv", newline="", encoding="utf-8") as file:
     for row in csv.DictReader(file):
         counts[row["split"]] += 1
 
