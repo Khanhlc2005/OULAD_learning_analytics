@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from sklearn.exceptions import InconsistentVersionWarning
 
-from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data
+from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data, input_path
 from src.models.cv_rf_xgb import CONFIGS, _make_model
 from src.models.evaluate import metrics_positive
 from src.preprocessing.pipeline import load_column_specs, load_preprocessor
@@ -36,9 +36,9 @@ def load_locked_inputs(dataset_dir):
     dev = data.loc[data.split == "dev"].reset_index(drop=True)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", InconsistentVersionWarning)
-        tree = load_preprocessor("tree", str(dataset_dir / "preprocessor.joblib"))
-        linear = load_preprocessor("linear", str(dataset_dir / "preprocessor.joblib"))
-        pca_bundle = joblib.load(dataset_dir / "pca.joblib")
+        tree = load_preprocessor("tree", str(input_path(dataset_dir, "preprocessor.joblib")))
+        linear = load_preprocessor("linear", str(input_path(dataset_dir, "preprocessor.joblib")))
+        pca_bundle = joblib.load(input_path(dataset_dir, "pca.joblib"))
     if set(pca_bundle) != {"pca", "columns"}:
         raise ValueError("pca.joblib cần chứa pca và columns")
     pca = pca_bundle["pca"]
@@ -173,7 +173,7 @@ def run_dev(dataset_dir, results_dir, cv_selected_path):
         "seed": 42,
         "raw_features": FEATURES,
         "models": lock_models,
-        "input_sha256": {name: sha256_file(dataset_dir / name) for name in INPUT_FILES},
+        "input_sha256": {name: sha256_file(input_path(dataset_dir, name)) for name in INPUT_FILES},
         "cv_selected_sha256": sha256_file(cv_selected_path),
     }
     results_dir.mkdir(parents=True, exist_ok=True)
@@ -196,5 +196,5 @@ def run_dev(dataset_dir, results_dir, cv_selected_path):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    _, _, selected, _ = run_dev(root / "dataset", root / "results", root / "results/rf_xgb_cv_selected.csv")
+    _, _, selected, _ = run_dev(root / "data/processed", root / "results", root / "results/rf_xgb_cv_selected.csv")
     print(selected.to_string(index=False))

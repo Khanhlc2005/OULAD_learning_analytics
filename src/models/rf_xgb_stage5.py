@@ -12,7 +12,7 @@ from threadpoolctl import threadpool_limits
 from sklearn.exceptions import InconsistentVersionWarning
 import warnings
 
-from src.models.baseline_rf_xgb_real import FEATURES, load_data
+from src.models.baseline_rf_xgb_real import FEATURES, load_data, input_path
 from src.models.cv_rf_xgb import CONFIGS, _make_model
 from src.models.evaluate import metrics_positive
 from src.models.rf_xgb_stage4 import INPUT_FILES, sha256_file
@@ -33,7 +33,7 @@ def verify_lock(dataset_dir, results_dir):
         if item["branch"] not in {"raw", "pca"} or not 0 < item["threshold"] < 1:
             raise ValueError(f"Nhánh/ngưỡng {family} không hợp lệ")
     for filename in INPUT_FILES:
-        if sha256_file(dataset_dir / filename) != lock["input_sha256"].get(filename):
+        if sha256_file(input_path(dataset_dir, filename)) != lock["input_sha256"].get(filename):
             raise ValueError(f"Dữ liệu/artifact {filename} đã đổi sau khi khóa")
     if sha256_file(results_dir / "rf_xgb_cv_selected.csv") != lock["cv_selected_sha256"]:
         raise ValueError("Kết quả CV đã đổi sau khi khóa")
@@ -52,11 +52,11 @@ def _locked_matrix(dataset_dir, branch, frame):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", InconsistentVersionWarning)
         if branch == "raw":
-            pre = load_preprocessor("tree", str(dataset_dir / "preprocessor.joblib"))
+            pre = load_preprocessor("tree", str(input_path(dataset_dir, "preprocessor.joblib")))
         else:
             import joblib
-            pre = load_preprocessor("linear", str(dataset_dir / "preprocessor.joblib"))
-            bundle = joblib.load(dataset_dir / "pca.joblib")
+            pre = load_preprocessor("linear", str(input_path(dataset_dir, "preprocessor.joblib")))
+            bundle = joblib.load(input_path(dataset_dir, "pca.joblib"))
     x = _matrix(pre, frame)
     if branch == "raw":
         return x
@@ -263,7 +263,7 @@ def run_benchmark(dataset_dir, results_dir, repeats=3):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    print(run_test_once(root / "dataset", root / "results").to_string(index=False))
-    print(run_temporal_once(root / "dataset", root / "results").to_string(index=False))
-    _, summary = run_benchmark(root / "dataset", root / "results")
+    print(run_test_once(root / "data/processed", root / "results").to_string(index=False))
+    print(run_temporal_once(root / "data/processed", root / "results").to_string(index=False))
+    _, summary = run_benchmark(root / "data/processed", root / "results")
     print(summary.to_string(index=False))

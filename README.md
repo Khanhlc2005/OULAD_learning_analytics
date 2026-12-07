@@ -58,12 +58,13 @@ Báo cáo: `docs/report/lr_kmeans_pca_methods_results.md`.
 
 ## Chạy notebook RF/XGBoost từ bộ dữ liệu bàn giao
 
-Đặt bốn tệp sau vào thư mục `dataset/` ở gốc repository (thư mục này được Git bỏ qua):
+Đặt bốn tệp sau theo đúng vị trí (các thư mục này được Git bỏ qua):
 
 ```text
-dataset/
+data/processed/
 ├── feature_28d.csv
-├── split.csv
+└── split.csv
+models/
 ├── preprocessor.joblib
 └── pca.joblib
 ```
