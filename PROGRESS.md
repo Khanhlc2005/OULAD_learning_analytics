@@ -1,6 +1,6 @@
 # Tiến độ mô hình OULAD
 
-Cập nhật: 25/11/2026.
+Cập nhật: 07/12/2026.
 
 ## Đã hoàn thành
 
@@ -65,7 +65,16 @@ Cập nhật: 25/11/2026.
 - `results/rf_xgb_run_manifest.json`, `requirements-modeling.txt`: phiên bản, hash và phụ thuộc chạy lại.
 - `notebooks/04_random_forest_xgboost.ipynb`, `README.md`, `docs/report/rf_xgb_methods_results.md`, `docs/slides/rf_xgb_slides.md`: bàn giao notebook và tài liệu.
 
+## Tuần 5: LR, K-Means, PCA (07/12/2026)
+
+- Đồng bộ notebook LR với bản khóa (C=0,1; ngưỡng 0,55); thêm dòng LR dev và K-Means K=3 vào `results/model_metrics.csv`. Hàm ghi metric bỏ qua dòng đã có cùng model và split.
+- Kiểm tra độ nhạy cửa sổ 14/28/56 ngày trên dev: F1 0,318 / 0,336 / 0,364.
+- Kiểm tra 2013 train → 2014 test cho LR, chạy một lần: F1 0,3983, PR-AUC 0,3242.
+- Benchmark LR, K-Means, PCA (notebook 05); chạy lại notebook K-Means/PCA và xác nhận thứ tự 22 cột của `pca.joblib`.
+- Thêm `docs/report/lr_kmeans_pca_methods_results.md`, cập nhật README.
+- Đổi đường dẫn dữ liệu của mã LR/RF/XGBoost: CSV ở `data/processed/`, file `.joblib` ở `models/` (thay cho `dataset/` nhắc ở các bước trên).
+
 ## Cần phối hợp với nhóm
 
-- Thành viên phụ trách LR cần rà soát kết quả LR mới trên dataset hiện tại; metric dev LR cũ trong `results/model_metrics.csv` không tái hiện chính xác và được giữ nguyên làm lịch sử.
+- Đã rà soát LR: metric dev cũ trong `results/model_metrics.csv` được giữ làm lịch sử; chạy lại cấu hình khóa lệch một mẫu trên dev (F1 0,4040 so với 0,4046).
 - Nội dung slide RF/XGBoost đã chuẩn bị riêng; cần nhập vào bộ slide chung của nhóm.
