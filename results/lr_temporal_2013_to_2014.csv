@@ -1,2 +1,0 @@
-model,config,branch,train_period,eval_period,eval_split,lock_sha256,n_train,n_eval,n_features,eval_positive_rate,threshold,precision,recall,f1,roc_auc,pr_auc,tn,fp,fn,tp
-logistic_regression,C=0.1,linear,2013,2014,test,1c273eac2cb8069a38b2e8875aa586172759b0a94e7ab2759f1916b63c19b7be,8332,2380,48,0.20546218487394957,0.55,0.34008683068017365,0.48057259713701433,0.3983050847457627,0.6648076833650735,0.3241564297635634,1435,456,254,235

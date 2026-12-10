@@ -7,13 +7,13 @@ Cửa sổ ngày 0–27; cutoff_day = 28. Mọi phân tích có nhãn chỉ trê
 - [ĐẠT] Số dòng feature_28d = cohort tính từ dữ liệu thô (feature 27,553 | cohort thô 27,553)
 - [ĐẠT] Mỗi id_student chỉ thuộc một tập (0 sinh viên ở nhiều tập)
 - [ĐẠT] Mọi dòng đều có split và đủ train/dev/test ({'train': 19264, 'test': 4158, 'dev': 4131})
-- [ĐẠT] Bảng feature không chứa final_result / date_unregistration 
+- [ĐẠT] Bảng feature không chứa final_result / date_unregistration
 - [ĐẠT] label_withdrawn khớp final_result == Withdrawn (0 dòng lệch)
 - [ĐẠT] total_clicks khớp tổng sum_click thô trong ngày 0–27 (mọi dòng) (0 / 27,553 dòng lệch)
 - [ĐẠT] active_days khớp số ngày khác nhau có click trong ngày 0–27 (0 / 27,553 dòng lệch)
 - [ĐẠT] imd_missing khớp số imd_band thiếu ('?') (imd_band thiếu 1,029 | imd_missing = 1: 1,029)
 - [ĐẠT] date_registration_missing khớp số date_registration thiếu (7 | 7)
-- [ĐẠT] no_activity_flag = 1 đúng khi total_clicks = 0 
+- [ĐẠT] no_activity_flag = 1 đúng khi total_clicks = 0
 - [ĐẠT] clicks_w1+w2+w3+w4 = total_clicks (0 dòng lệch)
 
 Tỉ lệ nhãn theo tập: dev n=4,131, dương 18.18%; test n=4,158, dương 19.02%; train n=19,264, dương 18.59%.
