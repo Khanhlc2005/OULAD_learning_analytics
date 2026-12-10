@@ -78,3 +78,11 @@ Cập nhật: 07/12/2026.
 
 - Đã rà soát LR: metric dev cũ trong `results/model_metrics.csv` được giữ làm lịch sử; chạy lại cấu hình khóa lệch một mẫu trên dev (F1 0,4040 so với 0,4046).
 - Nội dung slide RF/XGBoost đã chuẩn bị riêng; cần nhập vào bộ slide chung của nhóm.
+
+
+## Bổ sung đánh giá hai nhãn cho ba cửa sổ 14/28/56 ngày
+
+- Tạo và chạy toàn bộ `notebooks/05_rf_xgb_three_windows_class_metrics.ipynb`; giữ nguyên notebook 04 và các kết quả cũ.
+- Fit lại RF/XGBoost trên train của từng cửa sổ bằng tham số và ngưỡng đã khóa; xuất precision, recall, F1 cho nhãn 0/1 và macro/weighted trên train/dev/test.
+- Kết quả riêng ở `results/rf_xgb_three_windows_class_metrics/`: năm CSV và 15 hình, gồm ma trận nhầm lẫn cho từng tập. Các chỉ số lớp rút lui trên dev/test khớp số liệu đã lưu đến sai số dưới 1e-10.
+- Lưu ý khi diễn giải: điểm train là in-sample; test đã dùng ở thí nghiệm trước; dữ liệu 14/56 dùng cohort ngày 56, còn 28 dùng cohort khác.
