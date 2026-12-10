@@ -24,8 +24,6 @@ METRIC_COLUMNS = [
     "fp",
     "fn",
     "tp",
-    "inertia",
-    "silhouette",
 ]
 
 
@@ -60,17 +58,12 @@ def pick_threshold(y_true, y_score, metric: str = "f1") -> float:
 
 
 def append_metrics_row(path, model: str, split: str, metrics: dict[str, float]) -> None:
-    """Thêm một dòng; bỏ qua nếu (model, split) đã có, giữ nguyên các dòng cũ."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    rows = []
-    if path.exists():
-        with path.open(newline="", encoding="utf-8") as f:
-            rows = list(csv.DictReader(f))
-    if any(r["model"] == model and r["split"] == split for r in rows):
-        return
-    rows.append({"model": model, "split": split, **metrics})
-    with path.open("w", newline="", encoding="utf-8") as f:
+    write_header = not path.exists() or path.stat().st_size == 0
+    row = {"model": model, "split": split, **metrics}
+    with path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=METRIC_COLUMNS, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
+        if write_header:
+            writer.writeheader()
+        writer.writerow(row)

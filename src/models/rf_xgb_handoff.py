@@ -16,7 +16,7 @@ import xgboost
 import yaml
 from sklearn.exceptions import InconsistentVersionWarning
 
-from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data, input_path
+from src.models.baseline_rf_xgb_real import FEATURES, FORBIDDEN, load_data
 from src.models.cv_rf_xgb import _make_model
 from src.models.rf_xgb_stage4 import raw_feature_name, sha256_file
 from src.models.rf_xgb_stage5 import verify_lock
@@ -35,7 +35,7 @@ def generate_handoff(dataset_dir, results_dir):
     y_train = train.label_withdrawn.astype(int).to_numpy()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", InconsistentVersionWarning)
-        pre = load_preprocessor("tree", str(input_path(dataset_dir, "preprocessor.joblib")))
+        pre = load_preprocessor("tree", str(dataset_dir / "preprocessor.joblib"))
     names = list(pre.get_feature_names_out())
     if len(names) != 49 or any(any(token in name for token in FORBIDDEN) for name in names):
         raise ValueError("Schema feature tree không hợp lệ")
@@ -114,6 +114,6 @@ def generate_handoff(dataset_dir, results_dir):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
-    _, importance, manifest = generate_handoff(root / "data/processed", root / "results")
+    _, importance, manifest = generate_handoff(root / "dataset", root / "results")
     print(importance.groupby("model", group_keys=False).head(10).to_string(index=False))
     print(json.dumps(manifest["libraries"], indent=2))

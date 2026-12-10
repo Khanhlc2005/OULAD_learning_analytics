@@ -9,25 +9,24 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 
-from src.models.evaluate import append_metrics_row
-from src.models.train_lr import load_preprocessor, load_split_data, transform
+from src.models.train_lr import load_preprocessor, load_split_data
 
-NUMERIC_PREFIXES = ("cnt_scaled__", "num_scaled__")  # cột số liên tục/đếm, bỏ cờ 0/1
 STUDENT_INFO = "data/raw/studentInfo.csv"
 KEYS = ["id_student", "code_module", "code_presentation"]
 MAIN_FEATURES = ["total_clicks", "active_days", "n_assess_submitted", "avg_score"]  # feature chính để mô tả cụm
 
 
 def load_scaled_numeric(root="."):
-    """22 Cột số đã chuẩn hóa (fit trên train, bỏ clicks_pre_start) cho train/dev/test
+    """22 cột số đã chuẩn hóa bằng preprocessor fit trên train cho train/dev/test.
     Trả về {split: (ma trận, y, tên cột)}; hàng cùng thứ tự với load_split_data."""
     root = Path(root)
     data = load_split_data(root / "data/processed/feature_28d.csv", root / "data/processed/split.csv")
-    pre = load_preprocessor(root / "models/preprocessor.joblib")
-    names = [n for n in pre["preprocessor_linear"].get_feature_names_out() if n != "cnt_scaled__clicks_pre_start"]
-    keep = [i for i, n in enumerate(names) if n.startswith(NUMERIC_PREFIXES)]
-    cols = [names[i] for i in keep]
-    return {k: (transform(pre, X)[:, keep], y, cols) for k, (X, y) in data.items()}
+    pre = load_preprocessor(root / "models/preprocessor.joblib", model_type="linear")
+    cols = list(pre.get_numeric_feature_names_out())
+    return {
+        name: (pre.transform_numeric(X), y, cols)
+        for name, (X, y) in data.items()
+    }
 
 
 def choose_k(scores: pd.DataFrame) -> int:
@@ -63,9 +62,6 @@ def run(root=".", k=None):
     fig.savefig(root / "results/kmeans_elbow_silhouette.png", dpi=120)
 
     km = KMeans(n_clusters=best_k, n_init=10, random_state=42).fit(X_train)
-    row = scores.set_index("k").loc[best_k]
-    append_metrics_row(root / "results/model_metrics.csv", f"kmeans_K{best_k}", "train",
-                       {"inertia": row.inertia, "silhouette": row.silhouette})
     summary = cluster_summary(root, km, data)
     summary.to_csv(root / "results/cluster_summary.csv", index=False)
     return scores, best_k, summary, fig
@@ -99,7 +95,7 @@ def cluster_summary(root, km, data):
         keys = split_keys(root, name)
         df = keys.merge(info, on=KEYS, how="left")
         assert len(df) == len(keys) and df.final_result.notna().all(), "ghép studentInfo bị lệch hàng"
-        df["cluster"] = km.predict(X) 
+        df["cluster"] = km.predict(X)
         df["withdrawn"] = y.to_numpy()
         if name == "train":  # trung bình feature gốc theo cụm, chỉ trên train
             feats = pd.read_csv(root / "data/processed/feature_28d.csv", usecols=KEYS + MAIN_FEATURES)

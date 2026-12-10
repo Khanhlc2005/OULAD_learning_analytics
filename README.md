@@ -1,92 +1,109 @@
-# OULAD · dự báo rút lui sau ngày 28
+# OULAD Learning Analytics – dự báo rút lui sau ngày 28
 
-Dự án dùng dữ liệu OULAD để dự báo ở đầu ngày 28 cho **lượt đăng ký còn học tại thời điểm đó**. Feature chỉ lấy thông tin từ ngày 0–27. Nhãn `label_withdrawn=1` nghĩa là sinh viên **rút lui sau ngày 28**; lớp `0` gồm Pass, Fail và Distinction. Fail không thuộc lớp dương. Đơn vị quan sát là `(id_student, code_module, code_presentation)`; train/dev/test được tách theo `id_student`.
+## 1. Mục tiêu và quy ước
 
-## Tổng quan
+Dự án dự báo sinh viên có rút lui sau ngày 28 hay không, tại thời điểm đầu ngày 28. Đơn vị quan sát là một lượt đăng ký `(id_student, code_module, code_presentation)`.
 
-- Dự báo: Logistic Regression, Random Forest, XGBoost, so sánh trên cùng test.
-- Mô tả dữ liệu: K-Means (K=3) và PCA (11 thành phần).
-- Mọi bước fit chỉ trên train; dev dùng để chọn tham số và ngưỡng; test đã khóa.
+- `label_withdrawn = 1`: `Withdrawn`; `0`: `Pass`, `Fail` hoặc `Distinction`.
+- Cohort chỉ gồm lượt đăng ký còn học đến đầu ngày 28.
+- Hành vi VLE chỉ lấy ngày 0–27.
+- Assessment loại `Exam`, bài banked và chỉ giữ lượt nộp có `date_submitted < 28` theo đúng ETL ở `main` (không thêm điều kiện `>= 0`); điểm thiếu được thay bằng 0.
+- Imputer, encoder và scaler chỉ fit trên Train; Dev/Test chỉ transform.
+- Chia tập theo `id_student`, không để một sinh viên xuất hiện ở nhiều tập.
+- `id_student`, `code_presentation`, `final_result`, `date_unregistration`, `label_*` và `split` không được đưa vào X. `code_module` được giữ làm biến ngữ cảnh.
 
-## Cấu trúc thư mục
+## 2. Cấu trúc dữ liệu
 
-```text
-config/            đường dẫn, tham số và đặc tả cột
-data/raw/          bảng OULAD gốc (không đưa vào Git)
-data/processed/    bảng feature và split (không đưa vào Git)
-models/            preprocessor.joblib, pca.joblib (không đưa vào Git)
-src/etl/           tạo bảng feature và split
-src/preprocessing/ tiền xử lý dùng chung
-src/models/        huấn luyện, đánh giá, benchmark
-notebooks/         00–05
-results/           bảng và hình kết quả
-docs/              báo cáo, slide
-```
+- `data/raw/`: bảy bảng OULAD gốc.
+- `data/processed/feature_28d.csv`: bảng feature hiện tại (27,553 lượt đăng ký, 37 cột).
+- `data/processed/split.csv`: manifest chia tập theo 24,849 sinh viên.
+- `config/columns.yaml`: đặc tả vai trò/kiểu dữ liệu của feature và thứ tự ordinal; OneHotEncoder học nominal categories từ Train.
+- `src/etl/`: tạo cohort và feature.
+- `src/preprocessing/`: imputation, encoding, scaling.
+- `src/models/`: Logistic Regression, K-Means/PCA, Random Forest và XGBoost.
+- `src/checks/`: kiểm tra leakage.
+- `src/benchmark/`: đo và tổng hợp benchmark.
+- `src/dashboard/`: dashboard đọc CSV kết quả đã lưu.
+- `results/`: các báo cáo, metrics, benchmark và lock.
 
-## File dữ liệu cần tải cho LR, K-Means và PCA
+Không đưa `data/raw/studentVle.csv` lên Git vì file rất lớn. Dữ liệu gốc và feature đã xử lý cần được giữ nguyên khi chạy các bước chỉ đọc.
 
-```text
-data/processed/
-├── feature_28d.csv
-├── split.csv
-└── window/            # cohort cố định 26.532 dòng, chỉ dùng cho độ nhạy cửa sổ
-    ├── feature_14d_s.csv
-    ├── feature_28d_s.csv
-    ├── feature_56d_s.csv
-    └── split_s.csv
-data/raw/studentInfo.csv   # thống kê cụm theo final_result
-models/
-├── preprocessor.joblib
-└── pca.joblib
-```
+## 3. Môi trường
 
-Hash của `feature_28d.csv`, `split.csv` và `preprocessor.joblib` phải khớp `results/lr_model_lock_current.json`.
+Môi trường đã ghi trong `results/rf_xgb_run_manifest.json` là Python 3.14.8, pandas 3.0.6, scikit-learn 1.9.1, XGBoost 3.4.1 và joblib 1.6.0. Để tái tạo artifact đã khóa, hãy dùng đúng các phiên bản ghi trong manifest/lock.
 
-## Chạy LR, K-Means và PCA
+PowerShell (nếu `conda` chưa được thêm vào PATH, có thể gọi Conda qua Python của Miniconda):
 
-Cài gói trong `requirements-modeling.txt`, rồi chạy các lệnh từ gốc repository.
-
-| Việc | Cách chạy | Kết quả |
-| --- | --- | --- |
-| LR trên train/dev, xem test đã khóa | `notebooks/02_logistic_regression.ipynb` | `results/model_metrics.csv`, `results/lr_threshold_dev.png` |
-| K-Means và PCA | `notebooks/03_kmeans_pca.ipynb` | `results/cluster_summary.csv`, hình elbow và scree |
-| Độ nhạy cửa sổ (dev) | `python -c "from src.models.train_lr import window_sensitivity; print(window_sensitivity())"` | `results/lr_window_sensitivity_dev.{csv,png}` |
-| Kiểm tra 2013→2014 | `python -m src.models.lr_temporal` | `results/lr_temporal_2013_to_2014.csv` (đã chạy; lệnh từ chối chạy lần hai) |
-| Benchmark | `notebooks/05_benchmark_lr_kmeans_pca.ipynb` | `results/lr_kmeans_pca_benchmark_{runs,summary}.csv` (chạy lại sẽ ghi đè) |
-
-Báo cáo: `docs/report/lr_kmeans_pca_methods_results.md`.
-
-## Chạy notebook RF/XGBoost từ bộ dữ liệu bàn giao
-
-Đặt bốn tệp sau theo đúng vị trí (các thư mục này được Git bỏ qua):
-
-```text
-data/processed/
-├── feature_28d.csv
-└── split.csv
-models/
-├── preprocessor.joblib
-└── pca.joblib
-```
-
-Môi trường đã dùng để tạo kết quả: Python 3.14.8, pandas 3.0.6, scikit-learn 1.9.1, XGBoost 3.4.1; phiên bản đầy đủ và SHA-256 của dữ liệu nằm trong `results/rf_xgb_run_manifest.json`. Cài các gói Python từ `requirements-modeling.txt`, rồi mở `notebooks/04_random_forest_xgboost.ipynb` trong Jupyter hoặc VS Code. Ví dụ với Conda:
-
-```bash
-conda create -n oulad-model python=3.14
+```powershell
+conda create -n oulad-model python=3.14.8 -y
 conda activate oulad-model
 python -m pip install -r requirements-modeling.txt
+python -m pip install -r requirements-dashboard.txt
+python -m pip install -r requirements-dev.txt
 ```
 
-Notebook chạy baseline, tạo 5 fold trong train, so sánh cấu hình bằng CV, so sánh gốc/PCA và ablation trên dev, rồi hiển thị kết quả test/benchmark đã khóa. **Cell test chỉ đọc bảng kết quả**; mã trong `src/models/rf_xgb_stage5.py` từ chối đánh giá test lần hai. `preprocessor.joblib` được lưu bằng scikit-learn 1.9.0; notebook chỉ ẩn cảnh báo lệch phiên bản khi đọc artifact. Nếu dùng phiên bản thư viện khác, cần kiểm tra lại tính tương thích thay vì coi kết quả là giống hệt.
+Nếu PowerShell không nhận lệnh `conda`, dùng đường dẫn Miniconda trên máy của bạn để chạy `python.exe -m conda` hoặc `conda run -n oulad-model ...`.
 
-## Kết quả và cấu hình
+## 4. Kiểm thử
 
-- `results/rf_xgb_model_lock.json`: cấu hình, nhánh feature, ngưỡng và hash đầu vào được chốt trước test.
-- `results/lr_model_lock_current.json`: cấu hình LR chọn trên train/dev của cùng dataset.
-- `results/model_comparison_test.csv`: precision, recall, F1, ROC-AUC, PR-AUC và confusion matrix của LR, RF, XGBoost trên cùng test.
-- `results/rf_xgb_temporal_2013_to_2014.csv`: phép kiểm tra năm riêng, không dùng để tinh chỉnh.
-- `results/rf_xgb_benchmark_runs.csv` và `results/rf_xgb_benchmark_summary.csv`: thời gian, CPU, RAM, throughput của ba lượt mỗi giai đoạn.
-- `results/rf_xgb_locked_importance_raw.csv`: importance của mô hình đã khóa, gộp one-hot về cột gốc; bảng chi tiết ở `results/rf_xgb_locked_importance_encoded.csv`.
-- `docs/report/rf_xgb_methods_results.md` và `docs/slides/rf_xgb_slides.md`: phần báo cáo và nội dung slide RF/XGBoost.
+Từ thư mục gốc repository:
 
-Số đo benchmark thuộc máy và môi trường đã ghi trong manifest; RAM là RSS của cả tiến trình. Feature importance là chỉ số nội bộ của từng mô hình, không chứng minh tác động nhân quả.
+```powershell
+python -m pytest tests -q
+```
+
+Các test kiểm tra schema benchmark, leakage rules, VLE cutoff, assessment cutoff/missing score và số lượng 49 feature sau preprocessing.
+
+## 5. Chạy ETL và preprocessing
+
+**Chú ý:** ETL ghi lại các file trong `data/processed/`. Chỉ chạy khi bạn chủ động muốn tạo lại feature và split từ dữ liệu raw.
+
+```powershell
+python -m src.etl.build_feature_table
+```
+
+Notebook `01_data_preprocessing.ipynb` cũng chạy ETL và fit preprocessing; không bấm Run All nếu chỉ muốn xem kết quả.
+
+## 6. Khôi phục artifact mô hình đã khóa
+
+Trong bản ZIP hiện tại, các artifact chưa đồng bộ:
+- `models/preprocessor.joblib` chỉ có 46 transformed features, trong khi source hiện tại và lock yêu cầu 49.
+- Hash của `models/preprocessor.joblib` không khớp hai model lock.
+- `models/pca.joblib` không có trong ZIP, dù RF/XGBoost lock yêu cầu file này.
+- Hash của `rf_xgb_cv_selected.csv`, lock files và kết quả đã lưu cũng không đồng nhất.
+
+Không tự sửa hash trong JSON và không ghi đè artifact gốc để ép kết quả khớp. Script sau sẽ fit candidate từ `feature_28d.csv` (chỉ Train), fit PCA trên 22 cột numeric, rồi chỉ thay thế artifact và tạo `dataset/` nếu cả hai hash khớp chính xác các giá trị đã khóa:
+
+```powershell
+python scripts/rebuild_locked_artifacts.py
+```
+
+Nếu hash không khớp, script giữ nguyên artifact gốc và để candidate riêng để kiểm tra. Nó không chạy ETL, không huấn luyện classifier và không đánh giá lại Test.
+
+Các script RF/XGBoost trong `src/models/rf_xgb_stage4.py` và `rf_xgb_stage5.py` dùng snapshot `dataset/` gồm `feature_28d.csv`, `split.csv`, `preprocessor.joblib`, `pca.joblib`. Chỉ chạy tiếp khi script khôi phục artifact báo thành công và các lock đã được đối chiếu. `run_test_once()` được thiết kế chỉ chạy một lần; không xóa file Test để chạy lại.
+
+## 7. Dashboard
+
+Cài thêm dependencies:
+
+```powershell
+python -m pip install -r requirements-dashboard.txt
+```
+
+Chạy:
+
+```powershell
+python -m src.dashboard.app
+```
+
+Mở `http://127.0.0.1:8050`.
+
+Dashboard đọc:
+- `results/model_comparison_test.csv` cho kết quả Test hiện tại.
+- `results/benchmark_summary.csv` cho benchmark tổng hợp LR, K-Means, PCA, RF và XGBoost.
+
+`results/model_metrics_legacy_test.csv` và `results/benchmark_summary_legacy.csv` được lưu riêng để bảo toàn lịch sử, không dùng làm nguồn dashboard. `results/model_metrics.csv` giữ metrics Dev từ `main`, không chứa dòng Test. Dashboard cảnh báo nếu `lock_sha256` trong CSV Test không khớp lock file đang có.
+
+## 8. Notebook lịch sử
+
+`notebooks/archive/` chứa notebook điều tra cũ. Một số notebook cũ có đường dẫn Windows hard-code, cell ghi đè mã nguồn, chạy lại ETL hoặc ghi đè artifact. Không chạy notebook archive theo kiểu Run All. Dùng notebook validation mới trong `notebooks/03_leakage_real_data.ipynb` để kiểm tra read-only.

@@ -35,8 +35,8 @@ Số ô '?' thô theo bảng: assessments: 11; vle: 10,486; studentInfo: 1,111; 
 | imd_band: nhãn dải không đồng nhất (một số không có dấu '%') | studentInfo | 3,516 | 10.79% | Giữ nguyên nhãn gốc (kể cả '10-20' không có %), không đổi sang số; Trường mã hóa theo config/columns.yaml trong pipeline.py. |
 | Bài Exam không có ngày | assessments | 11 | 5.34% | Bỏ toàn bộ bài Exam khỏi feature (ngoài cửa sổ dự đoán). |
 | Bài nộp is_banked = 1 (điểm chuyển từ lần học trước) | studentAssessment | 1,909 | 1.10% | Bỏ khỏi feature (Trường đã chốt). |
-| score thiếu | studentAssessment | 173 | 0.10% | ETL hiện điền score thiếu = 0 và vẫn tính vào avg_score (coi như 0 điểm, kéo điểm trung bình xuống). Đề xuất: bỏ bài thiếu điểm khỏi avg_score và weighted_score (tính trên bài có điểm); nếu không còn bài nào thì avg_score = 0 + no_assess_flag. Cần Trường xác nhận trước khi sửa ETL. |
-| date_submitted âm (nộp trước ngày bắt đầu) | studentAssessment | 2,057 | 1.18% | Hợp lệ (nộp trước ngày bắt đầu); vẫn tính là nộp trước ngày 28; báo Trường để thống nhất. |
+| score thiếu | studentAssessment | 173 | 0.10% | ETL vẫn đếm lượt nộp hợp lệ vào n_assess_submitted; theo main, score thiếu được thay bằng 0.0 trước khi tính avg_score và weighted_score. no_assess_flag chỉ phản ánh không có lượt nộp hợp lệ. |
+| date_submitted âm (nộp trước ngày bắt đầu) | studentAssessment | 2,057 | 1.18% | Không bị loại chỉ vì ngày âm: ETL main chỉ áp dụng điều kiện date_submitted < 28; các dòng âm vẫn được giữ nếu thỏa các điều kiện còn lại. |
 | vle.week_from / week_to thiếu | vle | 5,243 | 82.39% | Không dùng hai cột này làm feature; không cần xử lý. |
 | Dòng trùng hoàn toàn (cùng sinh viên, trang, ngày, sum_click) | studentVle | 787,170 | 7.39% | CHƯA khử trùng: bảng không có giờ nên đây có thể là nhiều phiên hợp lệ trong cùng một ngày; khử trùng sẽ làm tổng click bị thiếu. Trường quyết định; mặc định giữ nguyên và cộng dồn. |
 | studentVle: nhiều dòng cùng (lượt đăng ký, id_site, date) | studentVle | 2,195,960 | 20.61% | Cộng sum_click theo (lượt đăng ký, id_site, date) trước khi tổng hợp feature. |
@@ -50,13 +50,14 @@ Số ô '?' thô theo bảng: assessments: 11; vle: 10,486; studentInfo: 1,111; 
 - Ghép studentInfo với studentRegistration bằng đủ 3 khóa: 32,593 dòng (không tăng so với 32,593).
 - Ghép chỉ bằng `id_student`: 40,801 dòng, tức tăng ngoài ý muốn. Luôn ghép đủ 3 khóa.
 
-## 5. Cần xác nhận
+## 5. Quy tắc xử lý đang được áp dụng
 
-1. Click có `date < 0` trong studentVle: loại khỏi cửa sổ, chỉ giữ 0 <= date < 28 (đã chốt).
-2. `imd_band` và `date_registration`: chỉ giữ nguyên giá trị và tạo cờ thiếu; Trường điền mode/median trên train trong `pipeline.py`.
-3. One-hot của `code_module`, `gender`, `region` do `pipeline.py` của Trường làm (OneHotEncoder fit trên train, danh sách cột cố định cho cả ba tập); `features_demographic.py` không tự one-hot. Hàm cũng không đổi chữ thành số: `gender`, `region`, `highest_education`, `imd_band`, `age_band`, `disability` giữ nguyên chuỗi gốc (`imd_band` giữ cả nhãn "10-20" không có %), pipeline mã hóa theo `config/columns.yaml`.
-4. Bài thiếu `score` (173 dòng, 0.10% bài nộp): ETL hiện điền 0 và vẫn tính vào `avg_score`. Đề xuất của Đạt: bỏ bài thiếu điểm khỏi `avg_score` và `weighted_score`; nếu không còn bài nào thì `avg_score` = 0 kèm `no_assess_flag`. Cần Trường chọn: bỏ bài thiếu điểm (đề xuất) hay giữ điền 0.
-5. Dòng trùng hoàn toàn trong studentVle: giữ và cộng dồn `sum_click`, hay khử trùng?
+1. Click `studentVle` chỉ lấy ngày 0–27; ngày âm và ngày từ 28 trở đi bị loại khỏi feature.
+2. `imd_band` và `date_registration` được giữ ở dạng gốc cùng cờ thiếu; imputer tính mode/median trên Train rồi áp dụng cho Dev/Test.
+3. Các nhãn phân loại được giữ ở dạng chuỗi. One-hot dùng danh sách category cố định trong `config/columns.yaml`, để số lượng và thứ tự cột không phụ thuộc category tình cờ xuất hiện trong một fold.
+4. Assessment loại `Exam`, assessment thiếu ngày hạn hoặc có hạn từ ngày 28 trở đi, bản ghi `is_banked != 0`, và lượt nộp thiếu ngày hoặc có `date_submitted >= 28`. Theo main, ngày nộp âm không bị loại bởi cutoff; score thiếu được thay bằng 0.0 trước khi tính `avg_score`/`weighted_score`.
+5. Dòng trùng trong `studentVle` được giữ nguyên và `sum_click` được cộng dồn; không tự động khử trùng vì dữ liệu không có timestamp để phân biệt phiên truy cập.
+
 
 ## 6. Feature nhân khẩu học
 

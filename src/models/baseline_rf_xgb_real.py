@@ -31,12 +31,6 @@ FEATURES = CATEGORICAL + NUMERIC
 FORBIDDEN = {"final_result", "date_unregistration", "label_withdrawn", "split", "id_student", "code_presentation", "clicks_pre_start"}
 
 
-def input_path(dataset_dir, name):
-    """CSV nằm trong data/processed, còn file .joblib nằm trong models/."""
-    path = Path(dataset_dir)
-    return path.parents[1] / "models" / name if name.endswith(".joblib") else path / name
-
-
 def load_data(dataset_dir):
     root = Path(dataset_dir)
     features = pd.read_csv(root / "feature_28d.csv")
@@ -70,7 +64,7 @@ def run(dataset_dir, results_dir):
     train = data.loc[data.split == "train"]
     dev = data.loc[data.split == "dev"]
     # Artifact do nhom tien xu ly fit tren train; chi transform train/dev tai day.
-    pre = load_shared_preprocessor(model_type="tree", model_path=str(input_path(dataset_dir, "preprocessor.joblib")))
+    pre = load_shared_preprocessor(model_type="tree", model_path=str(Path(dataset_dir) / "preprocessor.joblib"))
     encoded_names = list(pre.get_feature_names_out())
     if len(encoded_names) != 49 or any(any(token in name for token in FORBIDDEN) for name in encoded_names):
         raise ValueError("Schema 49 feature tree khong hop le hoac co cot cam")
