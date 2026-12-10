@@ -1,0 +1,7 @@
+model,experiment,branch,parameters,n_train,n_dev,n_features,threshold,fit_seconds,precision,recall,f1
+random_forest,ablation,full_original,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,49,0.5,7.029257451002195,0.3594059405940594,0.4833555259653795,0.4122657580919932
+random_forest,ablation,demographic_only,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,28,0.5,3.209432628002105,0.26628489620615603,0.49533954727030627,0.3463687150837989
+random_forest,ablation,behavior_only,"{""max_depth"": 12, ""min_samples_leaf"": 1, ""n_estimators"": 400}",19264,4131,27,0.5,6.8020990540026105,0.3304093567251462,0.45139813581890814,0.38154192459200903
+xgboost,ablation,full_original,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,49,0.51,0.4599413910000294,0.31623330990864373,0.5992010652463382,0.4139834406623735
+xgboost,ablation,demographic_only,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,28,0.51,0.31134977400142816,0.2675626145387905,0.5832223701731025,0.36683417085427134
+xgboost,ablation,behavior_only,"{""learning_rate"": 0.15, ""max_depth"": 1, ""n_estimators"": 350}",19264,4131,27,0.51,0.3450964129988279,0.30814380044020545,0.559254327563249,0.3973509933774834

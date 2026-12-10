@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "experiment": "two_round_dev_raw_f1",
+  "seed": 42,
+  "raw_features": [
+    "code_module",
+    "gender",
+    "region",
+    "highest_education",
+    "imd_band",
+    "age_band",
+    "disability",
+    "num_of_prev_attempts",
+    "studied_credits",
+    "date_registration",
+    "imd_missing",
+    "date_registration_missing",
+    "total_clicks",
+    "active_days",
+    "clicks_per_active_day",
+    "clicks_w1",
+    "clicks_w2",
+    "clicks_w3",
+    "clicks_w4",
+    "click_trend",
+    "n_distinct_sites",
+    "n_distinct_activity_types",
+    "first_active_day",
+    "last_active_day",
+    "days_since_last_active",
+    "longest_gap_days",
+    "no_activity_flag",
+    "n_assess_due",
+    "n_assess_submitted",
+    "assess_submit_rate",
+    "avg_score",
+    "weighted_score",
+    "no_assess_flag"
+  ],
+  "wide_grid": {
+    "random_forest": {
+      "n_estimators": [
+        100,
+        200,
+        400
+      ],
+      "max_depth": [
+        1,
+        2,
+        4,
+        8,
+        12,
+        16,
+        null
+      ],
+      "min_samples_leaf": [
+        1,
+        2,
+        5
+      ]
+    },
+    "xgboost": {
+      "n_estimators": [
+        100,
+        200,
+        400
+      ],
+      "max_depth": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "learning_rate": [
+        0.02,
+        0.05,
+        0.1,
+        0.2
+      ]
+    }
+  },
+  "fine_grid": {
+    "random_forest": {
+      "n_estimators": [
+        350,
+        400,
+        450
+      ],
+      "max_depth": [
+        10,
+        12,
+        14
+      ],
+      "min_samples_leaf": [
+        1,
+        2
+      ]
+    },
+    "xgboost": {
+      "n_estimators": [
+        350,
+        400,
+        450
+      ],
+      "max_depth": [
+        1,
+        2
+      ],
+      "learning_rate": [
+        0.15,
+        0.2,
+        0.25
+      ]
+    }
+  },
+  "models": {
+    "random_forest": {
+      "parameters": {
+        "max_depth": 12,
+        "min_samples_leaf": 1,
+        "n_estimators": 400
+      },
+      "branch": "raw",
+      "threshold": 0.5,
+      "selection": "dev raw F1 at 0.5 for parameters; dev raw F1 sweep for threshold"
+    },
+    "xgboost": {
+      "parameters": {
+        "learning_rate": 0.15,
+        "max_depth": 1,
+        "n_estimators": 350
+      },
+      "branch": "raw",
+      "threshold": 0.51,
+      "selection": "dev raw F1 at 0.5 for parameters; dev raw F1 sweep for threshold"
+    }
+  },
+  "input_sha256": {
+    "feature_28d.csv": "d72c4bb78d0462eb2c09e9320b2e9486d1307b7d55006fbd24a865bd2d3b8f72",
+    "split.csv": "1e3d1741c7bcab32d87d49fdc1e2a4ba9d3dc6155c39ef4b78ca9adaa8848c5f"
+  },
+  "fine_selected_sha256": "2191f7d53a9c26f1cc4a76174dee1069ce61e37a69eee93885e002628225fd2f",
+  "test_note": "Additional evaluation on the same test split used in the previous experiment."
+}
