@@ -80,6 +80,29 @@ COUNT_COLS = _COL_SPECS['count_cols']
 OTHER_NUM_COLS = _COL_SPECS['other_num_cols']
 FLAG_COLS = _COL_SPECS['flag_cols']
 
+FEATURE_INPUT_COLUMNS = list(dict.fromkeys(
+    ORDINAL_COLS + NOMINAL_COLS + NUMERIC_STATIC_COLS
+    + COUNT_COLS + OTHER_NUM_COLS + FLAG_COLS
+))
+FORBIDDEN_INPUT_COLUMNS = {
+    "id_student", "code_presentation", "final_result",
+    "date_unregistration", "label_withdrawn", "split",
+}
+
+
+def _validate_feature_frame(X: pd.DataFrame, stage: str) -> None:
+    """Reject missing expected features and identifiers/labels before fit/transform."""
+    if not isinstance(X, pd.DataFrame):
+        raise TypeError(f"{stage}: X phải là pandas DataFrame.")
+    missing = set(FEATURE_INPUT_COLUMNS) - set(X.columns)
+    forbidden = FORBIDDEN_INPUT_COLUMNS.intersection(X.columns)
+    if missing:
+        raise ValueError(f"{stage}: thiếu feature columns: {sorted(missing)}")
+    if forbidden:
+        raise ValueError(
+            f"{stage}: chứa cột không được phép trong X: {sorted(forbidden)}"
+        )
+
 _WEEK_COL_PATTERN = re.compile(r"^clicks_w(\d+)$")
 
 
@@ -225,6 +248,7 @@ class OULADPreprocessor(BaseEstimator, TransformerMixin):
         self.transformer_ = None
 
     def fit(self, X: pd.DataFrame, y=None):
+        _validate_feature_frame(X, "fit")
         self.impute_values_ = get_impute_values(X)
         X_imp = apply_imputation(X, self.impute_values_)
         self.count_cols_ = resolve_count_cols(X_imp)
@@ -234,6 +258,7 @@ class OULADPreprocessor(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X: pd.DataFrame) -> np.ndarray:
+        _validate_feature_frame(X, "transform")
         X_imp = apply_imputation(X, self.impute_values_)
         return self.transformer_.transform(X_imp)
 

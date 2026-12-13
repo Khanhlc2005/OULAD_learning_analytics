@@ -79,7 +79,7 @@ def build_vle_features(
     ).reset_index()
 
     # Tinh clicks theo tung tuan (7 ngay/tuan)
-    n_weeks = max(1, cutoff_day // 7)
+    n_weeks = max(1, (cutoff_day + 6) // 7)
     week_cols = []
     for w in range(1, n_weeks + 1):
         w_start = (w - 1) * 7

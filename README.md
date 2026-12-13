@@ -90,3 +90,27 @@ Notebook chạy baseline, tạo 5 fold trong train, so sánh cấu hình bằng 
 - `docs/report/rf_xgb_methods_results.md` và `docs/slides/rf_xgb_slides.md`: phần báo cáo và nội dung slide RF/XGBoost.
 
 Số đo benchmark thuộc máy và môi trường đã ghi trong manifest; RAM là RSS của cả tiến trình. Feature importance là chỉ số nội bộ của từng mô hình, không chứng minh tác động nhân quả.
+
+## Kiểm tra leakage và dashboard
+
+Các phần được tích hợp từ PR #19 giữ nguyên các notebook và kết quả mô hình hiện có:
+
+- `src/checks/leakage_checks.py` và `notebooks/02_leakage_checks.ipynb`: các hàm kiểm tra và ví dụ trên dữ liệu giả lập. Chạy notebook này không cần dữ liệu OULAD gốc.
+- `notebooks/03_leakage_real_data.ipynb`: kiểm tra trên dữ liệu thực, chỉ đọc `data/raw/` và `data/processed/`. Notebook đọc toàn bộ `studentVle.csv`, nên cần đủ bộ dữ liệu gốc và RAM phù hợp; không chạy ETL ghi file.
+- `src/benchmark/measure.py`, `src/benchmark/aggregate.py`, `results/benchmark_summary.csv`: đo và tổng hợp benchmark; lược đồ ghi tại `docs/benchmark_schema.md`.
+- `src/dashboard/app.py`: hiển thị kết quả Test và benchmark từ CSV đã lưu, không huấn luyện lại mô hình.
+- `scripts/rebuild_locked_artifacts.py`: công cụ khôi phục artifact theo hash khóa; chỉ chạy khi chủ động muốn tạo lại artifact, vì script có thể ghi vào `models/` và `dataset/` sau khi đối chiếu thành công.
+
+Chạy kiểm thử từ gốc repository sau khi cài `requirements-modeling.txt` và `requirements-dev.txt`:
+
+```bash
+python -m pytest tests -q
+```
+
+Để mở dashboard, cài thêm `requirements-dashboard.txt` rồi chạy:
+
+```bash
+python -m src.dashboard.app
+```
+
+Dashboard đọc `results/model_comparison_test.csv` và `results/benchmark_summary.csv`. Nếu thiếu tệp hoặc hash lock không khớp, ứng dụng hiển thị cảnh báo; báo cáo leakage được lưu trong `results/leakage_report.md` là kết quả lịch sử của PR #19, không thay thế việc kiểm tra lại trên dữ liệu hiện tại.
