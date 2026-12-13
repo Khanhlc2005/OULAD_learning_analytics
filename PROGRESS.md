@@ -86,3 +86,9 @@ Cập nhật: 07/12/2026.
 - Fit lại RF/XGBoost trên train của từng cửa sổ bằng tham số và ngưỡng đã khóa; xuất precision, recall, F1 cho nhãn 0/1 và macro/weighted trên train/dev/test.
 - Kết quả riêng ở `results/rf_xgb_three_windows_class_metrics/`: năm CSV và 15 hình, gồm ma trận nhầm lẫn cho từng tập. Các chỉ số lớp rút lui trên dev/test khớp số liệu đã lưu đến sai số dưới 1e-10.
 - Lưu ý khi diễn giải: điểm train là in-sample; test đã dùng ở thí nghiệm trước; dữ liệu 14/56 dùng cohort ngày 56, còn 28 dùng cohort khác.
+
+## Tích hợp chọn lọc đóng góp mới từ PR #19
+
+- Tạo nhánh riêng từ `main`, giữ nguyên toàn bộ file mà PR #19 đã xóa, đặc biệt các notebook và kết quả RF/XGBoost 14/28/56 ngày cùng phần LR/K-Means/PCA của thành viên khác.
+- Lấy lại dashboard, leakage checks, notebook kiểm tra, benchmark utilities, tài liệu, kết quả tổng hợp và bộ test mới. Bổ sung đúng các sửa đổi hỗ trợ cho VLE cutoff, kiểm tra đầu vào preprocessor và notebook tiền xử lý.
+- Kiểm thử trong nhánh tích hợp: 15/15 test đạt; notebook demo leakage trên dữ liệu giả lập chạy hết. Chưa chạy notebook leakage trên raw OULAD hoặc mở dashboard vì môi trường kiểm thử chưa có dữ liệu raw và gói Dash/Plotly.

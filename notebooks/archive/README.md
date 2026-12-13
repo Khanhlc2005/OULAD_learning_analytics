@@ -1,0 +1,1 @@
+# Notebook archive\n\nCác notebook ở đây được giữ để tham khảo lịch sử, không phải luồng chạy chính. Chúng có thể chứa đường dẫn máy cũ, các cell trùng lặp, ghi đè source code, chạy ETL và lưu đè artifact/kết quả. Không dùng Run All. Dùng notebook trong `notebooks/` ở cấp trên cho các bước hiện hành.\n
